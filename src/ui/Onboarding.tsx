@@ -1,17 +1,19 @@
 import { useState } from 'react'
 import type { Mode, Profile, Risk } from '../lib/types'
 import { buildPlan, stageFor } from '../lib/plan'
+import { GOAL_AGE, isBirthYear } from '../lib/forecast'
 import { pensionCredit } from '../lib/tax'
 import { man, won } from '../lib/format'
 import { Choices, NumberField } from './fields'
 import { MODE_OPTIONS, PlanLines, RISK_OPTIONS } from './options'
 
 const MAN = 10_000
-const QUESTIONS = 5
+const QUESTIONS = 6
 
-/** 처음 한 번, 다섯 가지를 물어보고 플랜을 만든다 */
-export function Onboarding({ onDone }: { onDone: (profile: Profile) => void }) {
+/** 처음 한 번, 여섯 가지를 물어보고 플랜을 만든다 */
+export function Onboarding({ today, onDone }: { today: string; onDone: (profile: Profile) => void }) {
   const [step, setStep] = useState(0)
+  const [birthYear, setBirthYear] = useState<number | null>(null)
   // 금액은 만원 단위로 받는다
   const [salary, setSalary] = useState<number | null>(null)
   const [pay, setPay] = useState<number | null>(null)
@@ -21,6 +23,7 @@ export function Onboarding({ onDone }: { onDone: (profile: Profile) => void }) {
 
   const valid = [
     true,
+    isBirthYear(birthYear, today),
     !!salary,
     !!pay,
     !!saving && !!pay && saving <= pay,
@@ -30,7 +33,7 @@ export function Onboarding({ onDone }: { onDone: (profile: Profile) => void }) {
 
   const next = () => {
     // 모을 금액은 월급의 40%를 먼저 제안한다
-    if (step === 2 && saving === null && pay) setSaving(Math.round((pay * 0.4) / 10) * 10)
+    if (step === 3 && saving === null && pay) setSaving(Math.round((pay * 0.4) / 10) * 10)
     setStep(step + 1)
   }
 
@@ -38,7 +41,7 @@ export function Onboarding({ onDone }: { onDone: (profile: Profile) => void }) {
     return (
       <main className="onboard">
         <h1>매달 할 일만 따라 하면 돈이 모여요</h1>
-        <p>다섯 가지만 알려 주세요. 어느 통장에 얼마를 넣을지 정해 드려요.</p>
+        <p>여섯 가지만 알려 주세요. 어느 통장에 얼마를 넣을지 정해 드려요.</p>
         <p className="fine">입력한 내용은 이 폰에만 저장돼요.</p>
         <button className="btn btn-wide" onClick={next}>
           시작하기
@@ -54,6 +57,7 @@ export function Onboarding({ onDone }: { onDone: (profile: Profile) => void }) {
       monthlySaving: saving! * MAN,
       risk: risk!,
       mode: mode!,
+      birthYear: birthYear!,
     }
     const first = buildPlan(profile, stageFor(profile, 0))
     const later = buildPlan(profile, 2)
@@ -102,6 +106,24 @@ export function Onboarding({ onDone }: { onDone: (profile: Profile) => void }) {
       </p>
       {step === 1 && (
         <>
+          <h1>몇 년에 태어났나요?</h1>
+          <NumberField
+            label="태어난 해"
+            unit="년"
+            plain
+            value={birthYear}
+            onChange={setBirthYear}
+            hint={
+              isBirthYear(birthYear, today)
+                ? `만 ${GOAL_AGE}세가 되는 ${birthYear + GOAL_AGE}년까지 모으면 얼마가 되는지 보여 드려요`
+                : '예: 1990'
+            }
+            autoFocus
+          />
+        </>
+      )}
+      {step === 2 && (
+        <>
           <h1>연봉은 얼마인가요?</h1>
           <NumberField
             label="연봉 (세금 떼기 전)"
@@ -113,13 +135,13 @@ export function Onboarding({ onDone }: { onDone: (profile: Profile) => void }) {
           />
         </>
       )}
-      {step === 2 && (
+      {step === 3 && (
         <>
           <h1>매달 통장에 들어오는 월급은 얼마인가요?</h1>
           <NumberField label="월급 (세금 뗀 뒤)" unit="만원" value={pay} onChange={setPay} autoFocus />
         </>
       )}
-      {step === 3 && (
+      {step === 4 && (
         <>
           <h1>매달 얼마를 모을까요?</h1>
           <NumberField
@@ -138,13 +160,13 @@ export function Onboarding({ onDone }: { onDone: (profile: Profile) => void }) {
           />
         </>
       )}
-      {step === 4 && (
+      {step === 5 && (
         <>
           <h1>투자한 돈이 줄어들면 어떨 것 같나요?</h1>
           <Choices label="투자 성향" value={risk} options={RISK_OPTIONS} onChange={setRisk} />
         </>
       )}
-      {step === 5 && (
+      {step === 6 && (
         <>
           <h1>투자 상품은 어떻게 고를까요?</h1>
           <Choices label="투자 방식" value={mode} options={MODE_OPTIONS} onChange={setMode} />

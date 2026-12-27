@@ -18,7 +18,8 @@ import {
   rollMonth,
 } from './store'
 import { principal, summarize } from './summary'
-import { man, signedMan, won } from './format'
+import { forecast, isBirthYear } from './forecast'
+import { man, rough, signedMan, won } from './format'
 
 const MAN = 10_000
 
@@ -420,7 +421,119 @@ describe('요약', () => {
   })
 })
 
+describe('60세까지의 예측', () => {
+  // 1980년생이 2026년 12월에 보면, 2027년 1월부터 만 60세가 되는 2040년 12월까지 168달이 남았다
+  const person: Profile = { ...sample, birthYear: 1980 }
+  const start = (profile: Profile = person) => {
+    const state = emptyState()
+    finishOnboarding(state, profile, '2026-12')
+    return state
+  }
+  // 한 달에 불어나는 비율과, 매달 1원씩 n달 넣었을 때 불어난 합계 (연 4%)
+  const g = 1.04 ** (1 / 12)
+  const grown = (n: number) => (g ** n - 1) / (g - 1)
+
+  it('다음 달부터 만 60세가 되는 해의 12월까지 매달 넣는 것으로 센다', () => {
+    const f = forecast(start(), null, '2026-12-28', 0)!
+    expect(f.endYear).toBe(2040)
+    expect(f.months).toBe(168)
+    expect(f.now).toBe(0)
+    expect(f.toPay).toBe(168 * 300 * MAN)
+    // 하나도 불어나지 않으면 넣은 돈만큼 모인다
+    expect(f.total).toBe(168 * 300 * MAN)
+    expect(f.growth).toBe(0)
+  })
+
+  it('지금과 해마다 12월의 모습을 돌려준다', () => {
+    const { points } = forecast(start(), null, '2026-12-28', 0)!
+    expect(points).toHaveLength(15)
+    expect(points[0]).toEqual({ month: 0, year: 2026, age: 46, paid: 0, total: 0 })
+    expect(points[1]).toEqual({ month: 12, year: 2027, age: 47, paid: 3_600 * MAN, total: 3_600 * MAN })
+    expect(points.at(-1)).toEqual({ month: 168, year: 2040, age: 60, paid: 50_400 * MAN, total: 50_400 * MAN })
+
+    // 해 중간에 보면 첫 12월까지는 남은 달만 센다
+    const mid = forecast(start(), null, '2027-06-15', 0)!
+    expect(mid.months).toBe(162)
+    expect(mid.points[1]).toMatchObject({ month: 6, year: 2027, age: 47, paid: 1_800 * MAN })
+  })
+
+  it('지금 가진 돈에서 시작하고, 투자 계좌의 돈만 해마다 같은 비율로 불어난다', () => {
+    const state = start({ ...person, monthlySaving: 0 })
+    state.accounts.emergency.cash = 500 * MAN
+    state.accounts.pension.cash = 890 * MAN
+    state.accounts.pension.holdings = [{ code: '000001', qty: 10 }]
+    const prices: Prices = { asOf: '2026-12-23', items: { '000001': { name: '테스트 ETF', price: 110_000 } } }
+
+    const f = forecast(state, prices, '2026-12-28', 4)!
+    expect(f.now).toBe(1_500 * MAN)
+    expect(f.toPay).toBe(0)
+    expect(f.total).toBeCloseTo(500 * MAN + 1_000 * MAN * 1.04 ** 14, 0)
+    expect(f.growth).toBeCloseTo(1_000 * MAN * (1.04 ** 14 - 1), 0)
+  })
+
+  it('넣는 돈은 그달 끝에 들어가서 다음 달부터 불어난다', () => {
+    // 월급을 모두 모으면 비상금 목표가 0원이라 바로 2단계이고, 50만원은 모두 연금저축으로 간다
+    const state = start({ ...person, monthlyPay: 50 * MAN, monthlySaving: 50 * MAN })
+    expect(forecast(state, null, '2026-12-28', 4)!.total).toBeCloseTo(50 * MAN * grown(168), 0)
+  })
+
+  it('ISA 한 계좌 한도를 채우면 ISA로 가던 돈이 주식 계좌와 목돈 통장으로 간다', () => {
+    // 2단계로 60달: 연금저축 50 + IRP 25 + ISA 166 + 주식 계좌 879 (투자 1,120), 목돈 통장 880
+    // ISA가 9,960만원이 된 뒤 3단계로 108달: 연금저축 50 + IRP 25 + 주식 계좌 962 (투자 1,037), 목돈 통장 963
+    const state = start({ ...person, monthlyPay: 2_000 * MAN, monthlySaving: 2_000 * MAN })
+    const invested = 1_120 * MAN * grown(60) * g ** 108 + 1_037 * MAN * grown(108)
+    const cash = 880 * MAN * 60 + 963 * MAN * 108
+    expect(forecast(state, null, '2026-12-28', 4)!.total).toBeCloseTo(invested + cash, 0)
+  })
+
+  it('앞으로 돌려받을 연금 세액공제를 해마다 더한다', () => {
+    // 해마다 연금저축 600만원 + IRP 300만원을 넣어 118만 8천원씩 14년
+    expect(forecast(start(), null, '2026-12-28', 4)!.credit).toBe(14 * 1_188_000)
+  })
+
+  it('올해 이미 넣은 돈으로 받는 세액공제는 빼고 센다', () => {
+    const state = start()
+    completeDeposit(state, '2027-06', '2027-06-25', 'pension', 300 * MAN)
+    completeDeposit(state, '2027-06', '2027-06-25', 'irp', 150 * MAN)
+    // 올해는 남은 6달에 450만원을 더 넣어 한도를 채운다: 118만 8천원 − 이미 받는 59만 4천원
+    expect(forecast(state, null, '2027-06-28', 4)!.credit).toBe(594_000 + 13 * 1_188_000)
+  })
+
+  it('ISA에서 아끼는 세금은 60세 때 ISA에서 불어나 있는 돈으로 추정한다', () => {
+    // 2단계로 60달 동안 ISA에 166만원씩 넣고, 그 돈이 108달 더 불어난다
+    const state = start({ ...person, monthlyPay: 241 * MAN, monthlySaving: 241 * MAN })
+    const gain = 166 * MAN * grown(60) * g ** 108 - 9_960 * MAN
+    expect(forecast(state, null, '2026-12-28', 4)!.isaSaved).toBeCloseTo(isaSaving(person.salary, gain), -1)
+    expect(forecast(state, null, '2026-12-28', 0)!.isaSaved).toBe(0)
+  })
+
+  it('태어난 해는 1900년부터 올해까지만 받는다', () => {
+    expect(isBirthYear(1980, '2026-12-28')).toBe(true)
+    expect(isBirthYear(2026, '2026-12-28')).toBe(true)
+    expect(isBirthYear(2027, '2026-12-28')).toBe(false)
+    expect(isBirthYear(1899, '2026-12-28')).toBe(false)
+    expect(isBirthYear(null, '2026-12-28')).toBe(false)
+  })
+
+  it('태어난 해를 모르거나 만 60세가 되는 해의 12월이 됐으면 예측하지 않는다', () => {
+    expect(forecast(start(sample), null, '2026-12-28', 4)).toBe(null)
+    const sixty = start({ ...person, birthYear: 1966 })
+    expect(forecast(sixty, null, '2026-11-30', 4)!.months).toBe(1)
+    expect(forecast(sixty, null, '2026-12-28', 4)).toBe(null)
+  })
+})
+
 describe('금액 표시', () => {
+  it('어림한 금액은 앞의 두 자리만 남긴다', () => {
+    expect(rough(843_512_345)).toBe('8억 4천만원')
+    expect(rough(896_000_000)).toBe('9억원')
+    expect(rough(1_234_000_000)).toBe('12억원')
+    expect(rough(99_600_000)).toBe('1억원')
+    expect(rough(73_400_000)).toBe('7,300만원')
+    expect(rough(5_473_000)).toBe('550만원')
+    expect(rough(0)).toBe('0원')
+    expect(rough(-212_000_000)).toBe('−2억 1천만원')
+  })
   it('만원 단위로 읽기 쉽게', () => {
     expect(man(500_000)).toBe('50만원')
     expect(man(1_188_000)).toBe('118만 8천원')
@@ -447,8 +560,9 @@ describe('백업 파일', () => {
     expect(() => parseState('not json')).toThrow()
   })
   it('예전에 저장해서 없는 항목은 처음 값으로 채운다', () => {
-    const { realized, ...old } = emptyState()
+    const { realized, rate, ...old } = emptyState()
     expect(realized).toBe(0)
+    expect(rate).toBe(4)
     expect(parseState(JSON.stringify(old))).toEqual(emptyState())
   })
 })

@@ -28,6 +28,19 @@ export function signedMan(amount: number): string {
   return amount > 0 ? `+${man(amount)}` : man(amount)
 }
 
+/** 어림한 금액: 8억 4천만원, 12억원, 7,300만원. 앞의 두 자리만 남긴다. 예측처럼 정확할 수 없는 숫자에 쓴다. */
+export function rough(amount: number): string {
+  const abs = Math.abs(amount)
+  if (abs < 1) return '0원'
+  const unit = 10 ** (Math.floor(Math.log10(abs)) - 1)
+  const rounded = Math.round(abs / unit) * unit
+  const sign = amount < 0 ? '−' : ''
+  if (rounded < 100_000_000) return sign + man(rounded)
+  const eok = Math.floor(rounded / 100_000_000)
+  const chun = Math.round((rounded % 100_000_000) / 10_000_000)
+  return `${sign}${num(eok)}억${chun ? ` ${chun}천만` : ''}원`
+}
+
 /** 오늘 날짜 YYYY-MM-DD (기기 시간 기준) */
 export function localDate(date = new Date()): string {
   const y = date.getFullYear()

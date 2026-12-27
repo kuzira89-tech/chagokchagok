@@ -4,6 +4,7 @@ import type { ViewProps } from '../App'
 import { buildPlan } from '../lib/plan'
 import { emptyState, nextStage, parseState } from '../lib/store'
 import { RISKS, mixFor, productLink } from '../lib/presets'
+import { isBirthYear } from '../lib/forecast'
 import { TAX } from '../lib/tax'
 import { man } from '../lib/format'
 import { Choices, NumberField } from './fields'
@@ -116,6 +117,10 @@ export function PlanTab({ state, today, update }: ViewProps) {
         <h2>내 정보</h2>
         <ul className="lines">
           <li>
+            <span>태어난 해</span>
+            <b>{profile.birthYear ? `${profile.birthYear}년` : '아직 적지 않았어요'}</b>
+          </li>
+          <li>
             <span>연봉</span>
             <b>{man(profile.salary)}</b>
           </li>
@@ -188,6 +193,7 @@ export function PlanTab({ state, today, update }: ViewProps) {
       {editing && (
         <ProfileSheet
           profile={profile}
+          today={today}
           onClose={() => setEditing(false)}
           onSave={(next) => {
             update((s) => {
@@ -203,23 +209,27 @@ export function PlanTab({ state, today, update }: ViewProps) {
 
 function ProfileSheet({
   profile,
+  today,
   onSave,
   onClose,
 }: {
   profile: Profile
+  today: string
   onSave: (profile: Profile) => void
   onClose: () => void
 }) {
+  const [birthYear, setBirthYear] = useState<number | null>(profile.birthYear ?? null)
   const [salary, setSalary] = useState<number | null>(profile.salary / MAN)
   const [pay, setPay] = useState<number | null>(profile.monthlyPay / MAN)
   const [saving, setSaving] = useState<number | null>(profile.monthlySaving / MAN)
   const [risk, setRisk] = useState<Risk>(profile.risk)
   const [mode, setMode] = useState<Mode>(profile.mode)
 
-  const valid = !!salary && !!pay && !!saving && saving <= pay
+  const valid = isBirthYear(birthYear, today) && !!salary && !!pay && !!saving && saving <= pay
 
   return (
     <Sheet title="내 정보와 투자 방식" onClose={onClose}>
+      <NumberField label="태어난 해" unit="년" plain value={birthYear} onChange={setBirthYear} />
       <NumberField label="연봉 (세금 떼기 전)" unit="만원" value={salary} onChange={setSalary} />
       <NumberField label="월급 (세금 뗀 뒤)" unit="만원" value={pay} onChange={setPay} />
       <NumberField
@@ -243,6 +253,7 @@ function ProfileSheet({
             monthlySaving: saving! * MAN,
             risk,
             mode,
+            birthYear: birthYear!,
           })
         }
       >

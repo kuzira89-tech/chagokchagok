@@ -610,6 +610,190 @@ a {
   margin-top: 8px;
 }
 
+/* 미래: 가정으로 그린 그래프 */
+
+.future-num {
+  font-size: clamp(40px, 13vw, 56px);
+  white-space: nowrap;
+}
+
+.stepper {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-top: 12px;
+}
+
+.stepper .btn {
+  width: 56px;
+  font-size: 26px;
+  line-height: 1;
+}
+
+.stepper output {
+  flex: 1;
+  text-align: center;
+  font: 400 34px/1 var(--display);
+  font-variant-numeric: tabular-nums;
+}
+
+/*
+  선의 색: 고른 비율은 잉크, 그보다 높으면 빨강, 낮으면 파랑, 넣는 돈은 회색.
+  회색은 파랑 선과 헷갈리지 않도록 글씨의 회색(--ink-soft)보다 밝게 골랐다.
+*/
+.s-high {
+  --series: var(--stamp);
+}
+
+.s-mid {
+  --series: var(--ink);
+}
+
+.s-low {
+  --series: var(--down);
+}
+
+.s-paid {
+  --series: #7f8c95;
+}
+
+.chart {
+  height: 240px;
+  margin-top: 24px;
+  touch-action: pan-y;
+}
+
+.chart svg {
+  display: block;
+  overflow: visible;
+}
+
+.chart text {
+  fill: var(--ink-soft);
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+}
+
+/* 금액 눈금은 선과 겹쳐도 읽히도록 종이색 테두리를 두른다 */
+.chart .chart-y {
+  stroke: var(--paper);
+  stroke-width: 4px;
+  stroke-linejoin: round;
+  paint-order: stroke;
+}
+
+.chart-grid {
+  stroke: var(--rule);
+}
+
+.chart-base {
+  stroke: var(--ink);
+}
+
+.chart-cross {
+  stroke: var(--ink-soft);
+}
+
+.chart-area {
+  fill: var(--series);
+  opacity: 0.18;
+}
+
+.chart-line {
+  fill: none;
+  stroke: var(--series);
+  stroke-width: 2;
+  stroke-linejoin: round;
+  stroke-linecap: round;
+}
+
+.chart-line.s-mid {
+  stroke-width: 3;
+}
+
+.chart-line.s-paid {
+  stroke-width: 1.5;
+}
+
+.chart-dot {
+  fill: var(--series);
+  stroke: var(--paper);
+  stroke-width: 2;
+}
+
+.legend li {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 0;
+  border-bottom: 1px solid var(--rule);
+}
+
+.legend span {
+  flex: 1;
+}
+
+.legend b {
+  font-variant-numeric: tabular-nums;
+}
+
+.legend .s-mid span {
+  font-weight: 600;
+}
+
+.key {
+  width: 18px;
+  border-top: 2px solid var(--series);
+}
+
+.s-mid .key {
+  border-top-width: 3px;
+}
+
+.s-paid .key {
+  height: 10px;
+  border-top-width: 1.5px;
+  background: rgb(127 140 149 / 0.18);
+}
+
+.yearly {
+  margin-top: 4px;
+}
+
+.yearly summary {
+  padding: 10px 0;
+  font-size: 15px;
+  color: var(--ink-soft);
+  cursor: pointer;
+}
+
+.yearly table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 14px;
+  font-variant-numeric: tabular-nums;
+}
+
+.yearly th,
+.yearly td {
+  padding: 8px 0 8px 8px;
+  border-bottom: 1px solid var(--rule);
+  font-weight: 400;
+  text-align: right;
+  white-space: nowrap;
+}
+
+.yearly th:first-child {
+  padding-left: 0;
+  text-align: left;
+}
+
+.yearly thead th {
+  border-bottom-color: var(--ink);
+  font-size: 13px;
+  color: var(--ink-soft);
+}
+
 @media (prefers-reduced-motion: reduce) {
   .stamp-fresh {
     animation: none;

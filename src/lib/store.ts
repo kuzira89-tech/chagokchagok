@@ -1,5 +1,6 @@
 import { ACCOUNT_KINDS, type Account, type AccountKind, type AppState, type Holding, type Profile } from './types'
 import { buildPlan, stageFor } from './plan'
+import { RATE } from './forecast'
 import { XP, buildTasks, isMonthly, type TaskType } from './quests'
 import { principal } from './summary'
 
@@ -19,6 +20,7 @@ export function emptyState(): AppState {
     stageMonth: '',
     autoStage: 0,
     realized: 0,
+    rate: RATE.initial,
   }
 }
 

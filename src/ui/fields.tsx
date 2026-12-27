@@ -5,10 +5,12 @@ interface NumberFieldProps {
   onChange: (value: number | null) => void
   hint?: string
   autoFocus?: boolean
+  /** 쉼표를 붙이지 않는다 (연도) */
+  plain?: boolean
 }
 
 /** 천 단위 쉼표가 붙는 숫자 입력 칸 */
-export function NumberField({ label, unit, value, onChange, hint, autoFocus }: NumberFieldProps) {
+export function NumberField({ label, unit, value, onChange, hint, autoFocus, plain }: NumberFieldProps) {
   return (
     <label className="field">
       <span className="field-label">{label}</span>
@@ -17,7 +19,7 @@ export function NumberField({ label, unit, value, onChange, hint, autoFocus }: N
           inputMode="numeric"
           autoComplete="off"
           autoFocus={autoFocus}
-          value={value === null ? '' : value.toLocaleString('ko-KR')}
+          value={value === null ? '' : plain ? String(value) : value.toLocaleString('ko-KR')}
           onChange={(e) => {
             const digits = e.target.value.replace(/\D/g, '')
             onChange(digits === '' ? null : Number(digits))

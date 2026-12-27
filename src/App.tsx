@@ -6,6 +6,7 @@ import { localDate } from './lib/format'
 import { Onboarding } from './ui/Onboarding'
 import { Today } from './ui/Today'
 import { Accounts } from './ui/Accounts'
+import { Future } from './ui/Future'
 import { PlanTab } from './ui/PlanTab'
 
 export type Update = (mutate: (draft: AppState) => void) => void
@@ -18,10 +19,11 @@ export interface ViewProps {
   update: Update
 }
 
-type Tab = 'today' | 'accounts' | 'plan'
+type Tab = 'today' | 'accounts' | 'future' | 'plan'
 const TABS: { id: Tab; label: string }[] = [
   { id: 'today', label: '오늘' },
   { id: 'accounts', label: '통장' },
+  { id: 'future', label: '미래' },
   { id: 'plan', label: '플랜' },
 ]
 
@@ -72,6 +74,7 @@ export function App() {
   if (!state.profile) {
     return (
       <Onboarding
+        today={today}
         onDone={(profile) => {
           update((s) => finishOnboarding(s, profile, month))
           // 플랜 탭에서 지우고 다시 시작했을 때도 첫 화면으로 돌아온다
@@ -86,6 +89,7 @@ export function App() {
     <div className="app">
       {tab === 'today' && <Today {...view} />}
       {tab === 'accounts' && <Accounts {...view} />}
+      {tab === 'future' && <Future {...view} />}
       {tab === 'plan' && <PlanTab {...view} />}
       <nav className="tabs" aria-label="화면 이동">
         {TABS.map((t) => (

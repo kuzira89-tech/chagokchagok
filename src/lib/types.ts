@@ -48,6 +48,8 @@ export interface Profile {
   monthlySaving: number
   risk: Risk
   mode: Mode
+  /** 태어난 해. 이 질문이 생기기 전에 시작한 데이터에는 없다 */
+  birthYear?: number
 }
 
 export interface AppState {
@@ -66,6 +68,8 @@ export interface AppState {
   autoStage: number
   /** 해지한 ISA에서 불어난 돈 (받은 돈 − 넣은 돈). 새 ISA로 다시 시작할 때 남겨 둔다 */
   realized: number
+  /** 미래 탭에서 고른 가정 수익률 (연 %) */
+  rate: number
 }
 
 export interface Prices {
