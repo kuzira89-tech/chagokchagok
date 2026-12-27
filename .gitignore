@@ -1,0 +1,6 @@
+node_modules
+dist
+dev-dist
+# 이 컴퓨터에만 두는 것
+test-evidence
+.claude

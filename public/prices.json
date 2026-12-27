@@ -1,0 +1,12 @@
+{
+  "asOf": "2026-12-23",
+  "sample": true,
+  "items": {
+    "360200": { "name": "ACE 미국S&P500", "price": 24520 },
+    "476760": { "name": "ACE 미국30년국채액티브", "price": 8460 },
+    "0025N0": { "name": "TIGER TDF2045 적격", "price": 11210 },
+    "360750": { "name": "TIGER 미국S&P500", "price": 24255 },
+    "273130": { "name": "KODEX 종합채권(AA-이상)액티브", "price": 111580 },
+    "069500": { "name": "KODEX 200", "price": 80785 }
+  }
+}
