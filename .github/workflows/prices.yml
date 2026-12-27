@@ -1,0 +1,39 @@
+# 평일 오후에 최근 종가를 받아 public/prices.json 을 고치고, 바뀌었으면 앱을 다시 올린다
+name: Prices
+
+on:
+  schedule:
+    # 종가는 다음 영업일 오후 1시 뒤에 올라온다. 한국 시간 오후 2시 17분에 받고,
+    # 늦게 올라온 날을 위해 오후 6시 17분에 한 번 더 본다 (아래 시각은 UTC)
+    - cron: '17 5,9 * * 1-5'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  actions: write
+
+jobs:
+  prices:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+      - run: node scripts/fetch-prices.mjs
+        env:
+          DATA_GO_KR_KEY: ${{ secrets.DATA_GO_KR_KEY }}
+      # 이 작업이 올린 것으로는 Deploy가 저절로 돌지 않아서 직접 돌린다
+      - name: 바뀌었으면 저장소에 올리고 앱에 반영하기
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if git diff --quiet public/prices.json; then
+            echo "새 시세가 없어요."
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -m "시세 $(node -p "require('./public/prices.json').asOf")" public/prices.json
+          git push
+          gh workflow run deploy.yml --ref main

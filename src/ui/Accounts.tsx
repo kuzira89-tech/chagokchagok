@@ -60,6 +60,7 @@ export function Accounts(view: ViewProps) {
             ? `상품 가격은 ${prices.asOf} 종가예요. 하루 한 번 새로 받아요.`
             : '상품 가격을 아직 받지 못했어요. 인터넷에 연결되면 다시 받아요.'}
           {prices?.sample && ' 지금은 개발용 샘플 가격이라 실제와 달라요.'}
+          {prices?.source && ` 출처: ${prices.source}`}
         </p>
       </section>
 

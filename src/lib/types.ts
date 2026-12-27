@@ -73,5 +73,7 @@ export interface Prices {
   asOf: string
   /** 개발용 샘플 시세인지 */
   sample?: boolean
+  /** 시세를 받아 온 곳. 이용 조건에 따라 가격과 함께 보여 준다 */
+  source?: string
   items: Record<string, { name: string; price: number }>
 }
